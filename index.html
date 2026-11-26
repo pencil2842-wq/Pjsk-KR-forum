@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>프세카 한국서버 클리어 인증</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2030;--mu:#6b7085;--ac:#33ccbb;--ac2:#e0457b;--bd:#e3e5ee}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14151f;--card:#1e2030;--tx:#eceefa;--mu:#9a9fb8;--bd:#2d3047}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.w{max-width:720px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 12px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+nav button,.b{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 14px;font:inherit;white-space:nowrap;cursor:pointer}
+nav button.on,.b.p{background:var(--ac);color:#06201c;border-color:var(--ac);font-weight:600}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.r{display:flex;gap:10px;align-items:center}
+.th{width:52px;height:52px;border-radius:8px;object-fit:cover;background:linear-gradient(135deg,var(--ac),var(--ac2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none;overflow:hidden}
+.g{flex:1;min-width:0}.mu{color:var(--mu);font-size:13px}.t{font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;color:#fff}
+.AP{background:#e0457b}.FC{background:#e69b1a}.CL{background:#33a08f}.HL{background:#7a80a0}
+.acFC{color:#a855f7}
+.acAP{background:linear-gradient(90deg,#ff3b3b,#ff9f1a,#f2d600,#2ecc40,#1ec8e6,#4a6cff,#b04bff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin:4px 0 8px}
+label{font-size:13px;color:var(--mu)}
+.j{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.j input{padding:8px 4px;text-align:center}
+.err{color:#e0457b;font-size:13px;min-height:18px}
+.pf{max-width:100%;border-radius:8px;margin-top:6px}
+</style></head><body><div class="w">
+<h1>🎵 프세카 한국서버 클리어 인증</h1><nav id="nav"></nav><div id="v"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* ★ 여기 두 줄만 본인 값으로 바꾸세요 (Supabase > Project Settings > API) ★ */
+const SUPABASE_URL='https://dooxteuziztxlryusjjp.supabase.co';
+const SUPABASE_KEY='sb_publishable_61Vq-rPnnLTeTbN_8rXfDw_Dy69F0QF';
+
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=t=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#1d2030;color:#fff;padding:10px 16px;border-radius:10px;z-index:9';document.body.appendChild(d);setTimeout(()=>d.remove(),3000)};
+const TYPES={AP:'All Perfect',FC:'Full Combo',CL:'클리어(노힐)',HL:'클리어(힐)'};
+const DIFF={EX:['ex','EXPERT','EX'],MA:['ma','MASTER','MA'],APD:['apd','APPEND','APD']};
+const lv=(s,k)=>String(s[DIFF[k][0]]||'');
+const avail=s=>{const a=Object.keys(DIFF).filter(k=>lv(s,k)!=='');return a.length?a:['MA']};
+let songs=[],subs=[],pend=[],admin=false,tab='songs',openSong=null,dif='MA',loaded=false,loginErr='';
+const acc=s=>(3*s.p+2*s.g+s.go+s.b+s.m)/(3*(s.p+s.g+s.go+s.b+s.m))*100;
+const tag=t=>`<span class="tag ${t}">${TYPES[t]}</span>`;
+const thumb=s=>s.img?`<img class="th" src="${esc(s.img)}" alt="">`:`<div class="th">${esc((s.title||'?')[0])}</div>`;
+const byTitle=(a,b)=>(a.title||'').localeCompare(b.title||'','ko');
+function best(id,d){const m={};subs.filter(s=>s.song===id&&s.diff===d).forEach(s=>{if(!m[s.name]||s.acc>m[s.name].acc)m[s.name]=s});return Object.values(m).sort((a,b)=>b.acc-a.acc)}
+function resize(f,max,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=no;im.src=u})}
+async function refresh(){
+ const a=await sb.from('songs').select('*').order('title');songs=a.data||[];
+ const b=await sb.from('subs').select('id,song,diff,name,type,p,g,go,b,m,acc,status,ts').eq('status','approved');subs=b.data||[];
+ if(admin){const c=await sb.from('subs').select('*').eq('status','pending').order('ts');pend=c.data||[]}
+ loaded=true;render()}
+function nav(){const n=$('#nav');n.innerHTML='';[['songs','곡 / 랭킹'],['submit','인증 제출'],['all','종합 순위'],['admin','관리자'+(admin&&pend.length?' '+pend.length:'')]].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;if(k===tab)b.className='on';b.onclick=()=>{tab=k;openSong=null;render()};n.appendChild(b)})}
+function render(){nav();const v=$('#v');if(!loaded){v.innerHTML='<div class="c mu">불러오는 중…</div>';return}({songs:vSongs,submit:vSubmit,all:vAll,admin:vAdmin})[tab](v)}
+function vSongs(v){
+ if(openSong){const s=songs.find(x=>x.id===openSong);if(!s){openSong=null;return vSongs(v)}
+  const av=avail(s);if(!av.includes(dif))dif=av[0];const r=best(s.id,dif);
+  v.innerHTML=`<button class="b" id="bk">← 목록</button><div class="c" style="margin-top:10px"><div class="r">${thumb(s)}<div class="g t">${esc(s.title)}</div></div></div><div style="display:flex;gap:6px;margin-bottom:10px">${av.map(k=>`<button class="b dd ${k===dif?'p':''}" data-d="${k}">${DIFF[k][1]} ${esc(lv(s,k))}</button>`).join('')}</div>`+(r.length?r.map((e,i)=>`<div class="c"><div class="r"><b style="width:26px">${i+1}</b><div class="g"><div class="t">${esc(e.name)} ${tag(e.type)}</div><div class="mu">P${e.p} G${e.g} Go${e.go} B${e.b} M${e.m}</div></div><b class="ac${e.type}">${e.acc.toFixed(2)}%</b></div></div>`).join(''):'<div class="c mu">아직 승인된 기록이 없어요.</div>');
+  $('#bk').onclick=()=>{openSong=null;render()};v.querySelectorAll('.dd').forEach(b=>b.onclick=()=>{dif=b.dataset.d;render()});return}
+ v.innerHTML='<input id="q" placeholder="곡 검색"><div id="l"></div>';
+ const draw=()=>{const q=$('#q').value.toLowerCase(),l=$('#l');l.innerHTML='';const f=songs.filter(s=>(s.title||'').toLowerCase().includes(q)).sort(byTitle);
+  if(!f.length){l.innerHTML='<div class="c mu">'+(songs.length?'검색 결과 없음':'등록된 곡이 없어요. 관리자가 곡을 추가해 주세요.')+'</div>';return}
+  f.forEach(s=>{const d=document.createElement('div');d.className='c r';d.style.cursor='pointer';d.innerHTML=`${thumb(s)}<div class="g"><div class="t">${esc(s.title)}</div><div class="mu">${avail(s).map(k=>DIFF[k][2]+' '+esc(lv(s,k)||'?')).join(' · ')}</div></div>`;d.onclick=()=>{openSong=s.id;render()};l.appendChild(d)})};
+ $('#q').oninput=draw;draw()}
+function vSubmit(v){
+ v.innerHTML=`<div class="c"><label>이름(닉네임)</label><input id="nm" maxlength="20" value="${esc(localStorage.getItem('pjsk-name')||'')}">
+<label>곡</label><select id="sg">${songs.slice().sort(byTitle).map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select>
+<label>난이도</label><select id="df"></select>
+<label>결과</label><select id="ty">${Object.entries(TYPES).map(([k,x])=>`<option value="${k}">${x}</option>`).join('')}</select>
+<label>판정 (Perfect / Great / Good / Bad / Miss)</label><div class="j">${['p','g','go','b','m'].map(k=>`<input id="j${k}" type="number" min="0" inputmode="numeric" placeholder="${{p:'P',g:'G',go:'Go',b:'B',m:'M'}[k]}">`).join('')}</div>
+<div class="mu" id="pv">정확도: -</div><label>인증 스크린샷 (필수)</label><input id="pf" type="file" accept="image/*">
+<div class="err" id="er"></div><button class="b p" id="go">제출</button></div>`;
+ const fill=()=>{const s=songs.find(x=>x.id===$('#sg').value);$('#df').innerHTML=s?avail(s).map(k=>`<option value="${k}">${DIFF[k][1]} ${esc(lv(s,k))}</option>`).join(''):''};$('#sg').onchange=fill;fill();
+ const cur=()=>{const o={};['p','g','go','b','m'].forEach(k=>o[k]=parseInt($('#j'+k).value)||0);return o};
+ v.querySelectorAll('.j input').forEach(i=>i.oninput=()=>{const o=cur();$('#pv').textContent=(o.p+o.g+o.go+o.b+o.m)?'정확도: '+acc(o).toFixed(2)+'%':'정확도: -'});
+ $('#go').onclick=async()=>{const o=cur(),er=$('#er'),name=$('#nm').value.trim(),song=$('#sg').value,ty=$('#ty').value,f=$('#pf').files[0];
+  if(!name)return er.textContent='이름을 입력해 주세요.';if(!song)return er.textContent='곡을 선택해 주세요.';
+  if(!(o.p+o.g+o.go+o.b+o.m))return er.textContent='판정 수를 입력해 주세요.';
+  if(ty==='AP'&&(o.g||o.go||o.b||o.m))return er.textContent='AP는 Perfect만 있어야 해요.';
+  if(ty==='FC'&&(o.go||o.b||o.m))return er.textContent='FC는 Good/Bad/Miss가 없어야 해요.';
+  if(!f)return er.textContent='인증 스크린샷을 올려 주세요.';
+  er.textContent='제출 중…';$('#go').disabled=true;try{localStorage.setItem('pjsk-name',name)}catch(e){}
+  try{const proof=await resize(f,720,.6);const {error}=await sb.from('subs').insert({song,diff:$('#df').value||'MA',name,type:ty,...o,acc:acc(o),proof,status:'pending',ts:Date.now()});if(error)throw error;
+   tab='songs';render();toast('제출 완료! 관리자 승인 후 랭킹에 반영돼요.')}catch(e){er.textContent='제출 실패: '+(e.message||e);$('#go').disabled=false}}}
+function vAll(v){const m={},rk={AP:3,FC:2,CL:1,HL:0};
+ subs.forEach(s=>{const x=m[s.name]=m[s.name]||{name:s.name,k:{}},kk=s.song+'|'+s.diff,o=x.k[kk];if(!o||rk[s.type]>rk[o])x.k[kk]=s.type});
+ const rows=Object.values(m).map(x=>{const t=Object.values(x.k),n=z=>t.filter(a=>a===z).length;return{name:x.name,AP:n('AP'),FC:n('FC'),CL:n('CL'),HL:n('HL')}}).sort((a,b)=>b.AP-a.AP||b.FC-a.FC||b.CL-a.CL||b.HL-a.HL);
+ v.innerHTML=rows.length?rows.map((r,i)=>`<div class="c"><div class="r"><b style="width:26px">${i+1}</b><div class="g t">${esc(r.name)}</div><div class="mu">AP ${r.AP} · FC ${r.FC} · 클리어 ${r.CL} · 힐 ${r.HL}</div></div></div>`).join(''):'<div class="c mu">아직 기록이 없어요.</div>'}
+function vAdmin(v){
+ if(!admin){v.innerHTML=`<div class="c"><label>관리자 이메일</label><input id="em" type="email"><label>비밀번호</label><input id="pw" type="password"><div class="err">${esc(loginErr)}</div><button class="b p" id="li">로그인</button></div>`;
+  $('#li').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});loginErr=error?'로그인 실패: '+error.message:''; if(error)render()};return}
+ const sn=id=>(songs.find(s=>s.id===id)||{}).title||'(삭제된 곡)';
+ v.innerHTML=`<div class="c"><div class="t">곡 추가</div><label>한 줄에 하나씩. 곡이름 / 마스터 (예: 곡이름 / 31)<br>3개 난이도: 곡이름 / 26 / 31 / 36 (어펜드가 없으면 앞의 둘만). 같은 곡명을 다시 넣으면 레벨이 수정돼요.</label><textarea id="bulk" rows="4"></textarea><button class="b p" id="ab">추가</button>
+<hr style="border:0;border-top:1px solid var(--bd)"><label>곡 이미지 등록 / 곡 삭제</label><select id="is">${songs.slice().sort(byTitle).map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select><input id="if" type="file" accept="image/*"><button class="b" id="ib">이미지 저장</button> <button class="b" id="del">선택한 곡 삭제</button> <button class="b" id="lo">로그아웃</button></div>
+<div class="t" style="margin:8px 0">승인 대기 (${pend.length})</div>`+(pend.map(s=>`<div class="c"><div class="t">${esc(s.name)} ${tag(s.type)}</div><div class="mu">${esc(sn(s.song))} ${DIFF[s.diff][1]} · P${s.p} G${s.g} Go${s.go} B${s.b} M${s.m} · ${s.acc.toFixed(2)}%</div><img class="pf" src="${esc(s.proof)}" alt="인증"><div style="margin-top:8px"><button class="b p" data-a="ok" data-i="${esc(s.id)}">승인</button> <button class="b" data-a="no" data-i="${esc(s.id)}">삭제</button></div></div>`).join('')||'<div class="c mu">대기 중인 인증이 없어요.</div>');
+ v.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const q=sb.from('subs');b.dataset.a==='ok'?await q.update({status:'approved'}).eq('id',b.dataset.i):await q.delete().eq('id',b.dataset.i);refresh()});
+ $('#lo').onclick=()=>sb.auth.signOut();
+ $('#ab').onclick=async()=>{for(const l of $('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean)){const m=l.match(/^(.+?)\s*\/\s*([\d\s\/]*)$/);if(!m)continue;const t=m[1].trim(),n=m[2].split('/').map(x=>x.trim()),o={};if(n.length===1)o.ma=n[0];else{o.ex=n[0]||'';o.ma=n[1]||'';o.apd=n[2]||''}const e=songs.find(s=>s.title===t);if(e)await sb.from('songs').update(o).eq('id',e.id);else await sb.from('songs').insert({title:t,...o})}refresh()};
+ $('#ib').onclick=async()=>{const f=$('#if').files[0],id=$('#is').value;if(!f||!id)return;await sb.from('songs').update({img:await resize(f,120,.7)}).eq('id',id);refresh()};
+ let armed=0;$('#del').onclick=async()=>{const id=$('#is').value,b=$('#del');if(!id)return;if(!armed){armed=1;b.textContent='정말 삭제? 한 번 더';b.style.background='#e0457b';b.style.color='#fff';setTimeout(()=>{if(b.isConnected){armed=0;b.textContent='선택한 곡 삭제';b.style.background='';b.style.color=''}},4000);return}armed=0;await sb.from('songs').delete().eq('id',id);refresh()}}
+sb.auth.onAuthStateChange((_e,s)=>{admin=!!s;refresh()});
+render();refresh();
+</script></body></html>
